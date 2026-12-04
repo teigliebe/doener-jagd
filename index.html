@@ -54,7 +54,7 @@ body.touch .keys{display:none}
 
 <div class="ov show" id="ovMenu">
   <h1>Devids<br><span>Döner-Jagd</span></h1>
-  <p class="sub">Devid liebt Döner – und Sport. Hilf ihm, den besten Döner der Welt zu finden. Aber Vorsicht: Zu viele Snacks und das Döner-Koma bremst ihn aus.</p>
+  <p class="sub">Devid liebt Döner – und Sport. Mit seiner Shiba-Hündin Kira sucht er den besten Döner der Welt. Aber Vorsicht: Zu viele Snacks und das Döner-Koma bremst ihn aus.</p>
   <div class="row"><button class="big" id="bPlay">Spielen</button></div>
   <div class="row"><button id="bLevels">Level</button><button id="bPass">Döner-Pass</button><button id="bSound">Ton an</button><button id="bMusic">Musik an</button><button id="bFull" hidden>Vollbild</button></div>
   <div class="sw" id="sw">Sakko:</div>
@@ -275,6 +275,7 @@ const SFX={
  stomp:()=>tone(240,.18,'triangle',.14,70),hurt:()=>tone(320,.3,'sawtooth',.07,90),
  throw:()=>tone(760,.12,'triangle',.07,300),thud:()=>tone(90,.25,'sine',.18,40),
  eat:()=>{tone(180,.08,'square',.06,120);tone(160,.08,'square',.06,110,.12);tone(520,.15,'sine',.06,780,.24)},
+ bark:()=>{tone(640,.07,'square',.06,420);tone(580,.09,'square',.06,380,.12)},
  fit:()=>[392,523,659,784].forEach((f,i)=>tone(f,.1,'triangle',.07,0,i*.06)),
  check:()=>[523,659,784].forEach((f,i)=>tone(f,.12,'square',.04,0,i*.08)),
  heal:()=>{tone(660,.1,'sine',.09);tone(880,.2,'sine',.09,0,.09)},
@@ -290,7 +291,8 @@ let state='menu',li=0,lv=null,clock=0,shake=0;
 const cam={x:0};
 const P={x:0,y:0,w:30,h:56,vx:0,vy:0,onG:false,face:1,jumps:0,coyote:0,buf:0,inv:0,hearts:3,coins:0,ride:null,an:0,sq:0,cd:0,tq:false,jumping:false,hurtT:0,prevB:0,say:'',sayT:0,E:55,boost:0,snacks:0,sports:0,wasKoma:false,wasHungry:false};
 const keys={l:false,r:false,j:false,t:false};
-let parts=[],texts=[],shots=[];
+let parts=[],texts=[],shots=[],hist=[];
+const K={x:0,y:0,face:1,cd:3,an:0,mv:false,tag:0};
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const ov=(a,b)=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;
 function puff(x,y,n,col,sp,g){for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,s=(.3+Math.random())*(sp||160);parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-60,life:.5+Math.random()*.4,max:.9,col,r:2+Math.random()*3,g:g??500})}}
@@ -301,14 +303,14 @@ function eachTile(o,cb){const c0=Math.floor(o.x/T),c1=Math.floor((o.x+o.w-.01)/T
 function moveX(o,dx){o.x+=dx;let hit=false;if(!dx)return false;eachTile(o,(t,c)=>{if(t===3)return;hit=true;if(dx>0)o.x=c*T-o.w;else o.x=(c+1)*T});return hit}
 function moveY(o,dy){const pb=o.y+o.h;o.y+=dy;let land=false,head=false;eachTile(o,(t,c,r)=>{if(t===3){if(dy>0&&pb<=r*T+.5){o.y=r*T-o.h;land=true}return}if(dy>0){o.y=r*T-o.h;land=true}else if(dy<0){o.y=(r+1)*T;head=true}});return{land,head}}
 
-function place(sp){P.x=sp.x;P.y=sp.y;P.vx=P.vy=0;P.ride=null;P.onG=false;P.jumping=false}
-function startLevel(i){li=i;lv=build(i);P.hearts=maxHearts();P.coins=0;P.inv=0;P.face=1;P.E=55;P.boost=0;P.snacks=0;P.sports=0;P.wasKoma=P.wasHungry=false;place(lv.spawn);cam.x=0;parts=[];texts=[];shots=[];P.say='Wo ist der beste Döner?';P.sayT=2.6;go('play')}
+function place(sp){P.x=sp.x;P.y=sp.y;P.vx=P.vy=0;P.ride=null;P.onG=false;P.jumping=false;hist=[];K.x=P.x-40;K.y=P.y+P.h;K.face=1;K.cd=2.5;K.tag=3}
+function startLevel(i){li=i;lv=build(i);P.hearts=maxHearts();P.coins=0;P.inv=0;P.face=1;P.E=55;P.boost=0;P.snacks=0;P.sports=0;P.wasKoma=P.wasHungry=false;place(lv.spawn);cam.x=0;parts=[];texts=[];shots=[];P.say='Komm, Kira – auf zur Döner-Jagd!';P.sayT=2.8;go('play')}
 function retryCheckpoint(){P.hearts=maxHearts();P.E=55;P.boost=0;place(lv.spawn);P.inv=1.5;shots=[];const B=lv.boss;if(B&&!B.dead)Object.assign(B,{x:B.x0,y:GROUND-B.h,vx:-120,vy:0,hp:B.max,inv:0,jt:2.2,active:false,onG:true});go('play')}
 
 function hurt(){if(P.inv>0)return;P.hearts--;P.inv=1.4;P.vy=-420;P.vx=-P.face*260;P.hurtT=.25;P.jumping=false;shake=10;SFX.hurt();say('Autsch!',P.x+15,P.y-10,'#ffd1d1');puff(P.x+15,P.y+28,10,'#fff',150);if(P.hearts<=0)gameOver()}
 function fell(){P.hearts--;shake=8;SFX.hurt();if(P.hearts<=0){gameOver();return}place(lv.spawn);P.inv=1.6;say('Uff! Nochmal …',P.x+15,P.y-10)}
 function gameOver(){P.hearts=0;go('over')}
-function kill(e){e.alive=false;e.dead=.5;SFX.stomp();puff(e.x+e.w/2,e.y+e.h/2,12,e.k==='g'?'#fff':'#9aa5b8',180)}
+function kill(e,fled){e.alive=false;e.dead=fled?.9:.5;e.fled=!!fled;SFX.stomp();puff(e.x+e.w/2,e.y+e.h/2,12,e.k==='g'?'#fff':'#9aa5b8',180)}
 function bossHit(n){const B=lv.boss;B.hp-=n;B.inv=.9;SFX.stomp();shake=8;puff(B.x+B.w/2,B.y+30,18,'#b9c2d0',220);say(B.hp>0?'Gurr!':'',B.x+B.w/2,B.y-10);
  if(B.hp<=0){B.dead=true;B.dt=0;lv.goal.open=true;SFX.win();say('Der Döner ist frei!',P.x+15,P.y-30,'#ffe27a')}}
 
@@ -383,7 +385,7 @@ function step(dt){
  } else if(B&&B.dead)B.dt+=dt;
 
  // Einsammeln
- for(const c of L.coins)if(!c.got&&Math.abs(P.x+15-c.x)<26&&Math.abs(P.y+28-c.y)<38){c.got=true;P.coins++;SFX.coin();puff(c.x,c.y,6,'#ffd34d',110)}
+ for(const c of L.coins)if(!c.got&&((Math.abs(P.x+15-c.x)<26&&Math.abs(P.y+28-c.y)<38)||(Math.abs(K.x+15-c.x)<24&&Math.abs(K.y-16-c.y)<26))){c.got=true;P.coins++;SFX.coin();puff(c.x,c.y,6,'#ffd34d',110)}
  for(const sn of L.snacks)if(!sn.got&&Math.abs(P.x+15-sn.x)<28&&Math.abs(P.y+28-sn.y)<40){sn.got=true;P.snacks++;const before=P.E;P.E=Math.min(130,P.E+22);SFX.eat();puff(sn.x,sn.y,8,'#e8b46a',110);say(before>85?'Noch einer? Uff …':['Mmh, Döner!','Dürüm, lecker!','Extra Soße!'][P.snacks%3],sn.x,sn.y-24,'#ffe27a')}
  for(const sp of L.sport)if(!sp.got&&Math.abs(P.x+15-sp.x)<28&&Math.abs(P.y+28-sp.y)<40){sp.got=true;P.sports++;P.E=Math.max(0,P.E-22);P.boost=6;SFX.fit();puff(sp.x,sp.y,14,'#52b788',150);say(['Hanteln! Fit-Boost!','Laufschuhe! Fit-Boost!','Springseil! Fit-Boost!'][sp.k],sp.x,sp.y-24,'#9ff0c8')}
  for(const it of L.items)if(!it.got&&Math.abs(P.x+15-it.x)<28&&Math.abs(P.y+28-it.y)<40){it.got=true;SFX.heal();if(P.hearts<maxHearts()){P.hearts++;say('+1 Herz',it.x,it.y-20,'#ff8fa3')}else say('Lecker Ayran!',it.x,it.y-20);puff(it.x,it.y,10,'#cfe8ff',120)}
@@ -391,6 +393,12 @@ function step(dt){
  if(L.goal&&L.goal.open&&P.x+15>=L.goal.x-20)levelDone();
  else if(L.goal&&!L.goal.open&&P.x+15>=L.goal.x-160&&!L.lockMsg){L.lockMsg=1;say('Zu! Erst den Taubenkönig besiegen!',P.x+15,P.y-30,'#ffd1d1')}
 
+ if(L.goal&&L.goal.open&&!L.chiko&&L.goal.x-(P.x+15)<560){L.chiko=1;P.say='Chiko, ein neuer Döner – den musst du testen!';P.sayT=3.4}
+ // Kira
+ hist.push({x:P.x,y:P.y+P.h,f:P.face});if(hist.length>40)hist.shift();
+ {const h0=hist[0],tx=h0.x+(h0.f>0?-8:22);if(Math.abs(tx-P.x)>30||Math.abs(h0.y-(P.y+P.h))>3){const nx=K.x+(tx-K.x)*Math.min(1,dt*22);K.mv=Math.abs(nx-K.x)>.15;if(Math.abs(tx-K.x)>1)K.face=tx>K.x?1:-1;K.x=nx;K.y=h0.y}else K.mv=false}
+ K.an+=dt*(K.mv?3.2:0);K.cd-=dt;K.tag-=dt;
+ if(K.cd<=0)for(const e of L.en){if(!e.alive)continue;const dx=e.x+e.w/2-(K.x+15),dy=e.y+e.h/2-(K.y-15);if(Math.abs(dx)<170&&Math.abs(dy)<110){kill(e,true);K.cd=5;SFX.bark();say('Wuff!',K.x+15,K.y-44,'#ffd08a');K.face=dx>0?1:-1;break}}
  // Kamera
  let tx=P.x+15-VW*.4+P.face*40;
  if(B&&B.active&&!B.dead)tx=clamp(tx,L.arena.x0,L.arena.x1-VW);
@@ -505,10 +513,25 @@ function drawDevid(x,y,face,st,an,suit,sq,boost){
  limb(5,-38,air?-2.5:sw*.9,15,suit);
  ctx.restore();
 }
+function drawKira(x,y,face,mv,an){ctx.save();ctx.translate(x,y);ctx.scale(face,1);
+ const r=mv?Math.sin(an*Math.PI*2):0;ctx.translate(0,mv?-Math.abs(Math.cos(an*Math.PI*2))*1.6:Math.sin(clock*2)*.4);
+ const O='#d9822b',OD='#b4641b',W='#fff6ea';
+ ctx.save();ctx.translate(-13,-21);ctx.rotate(Math.sin(clock*(mv?14:7))*.22);ctx.lineCap='round';ctx.strokeStyle=O;ctx.lineWidth=6;ctx.beginPath();ctx.arc(0,-6,6,Math.PI*.5,Math.PI*2.15);ctx.stroke();ctx.strokeStyle=W;ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,-6,6,Math.PI*1.25,Math.PI*1.9);ctx.stroke();ctx.restore();
+ const leg=(lx,a,c)=>{ctx.save();ctx.translate(lx,-10);ctx.rotate(a);ctx.fillStyle=c;rr(-2.5,0,5,10,2);ctx.fill();ctx.fillStyle=W;rr(-2.5,7,5,3.5,1.5);ctx.fill();ctx.restore()};
+ leg(-9,r*.6,OD);leg(8,-r*.6,OD);
+ ell(0,-15,16,8,0,O);ell(4,-11.5,10,4.2,0,W);
+ leg(-6,-r*.6,O);leg(11,r*.6,O);
+ ctx.fillStyle=O;ctx.beginPath();ctx.moveTo(10,-27);ctx.lineTo(12,-38);ctx.lineTo(17.5,-29);ctx.fill();ctx.beginPath();ctx.moveTo(16.5,-29);ctx.lineTo(22,-38);ctx.lineTo(24,-27);ctx.fill();
+ ctx.fillStyle='#f2c49b';ctx.beginPath();ctx.moveTo(12.3,-29.5);ctx.lineTo(13,-34.5);ctx.lineTo(15.8,-29.8);ctx.fill();
+ circ(17.5,-24,8.5,O);ell(21.5,-21,7,4.6,0,W);ell(13,-20.5,3.5,3,0,W);ell(17,-30,2.2,1.1,0,W);
+ circ(28,-22.6,2.1,'#1b1b1b');circ(20,-26.4,1.7,'#1b1b1b');circ(20.5,-27,.5,'#fff');
+ ctx.strokeStyle='#1b1b1b';ctx.lineWidth=1;ctx.beginPath();ctx.arc(24.6,-19.6,2,.2,Math.PI-.4);ctx.stroke();
+ ctx.save();ctx.translate(11,-19);ctx.rotate(.45);ctx.fillStyle='#d62828';ctx.fillRect(-1.6,-5,3.2,10);ctx.restore();circ(12.5,-14.5,1.6,'#ffc93c');
+ ctx.restore()}
 function bubble(x,y,txt){ctx.font='800 15px Nunito,sans-serif';const w=ctx.measureText(txt).width+22;const bx=clamp(x-w/2,6,VW-w-6);ctx.fillStyle='#fff';rr(bx,y-34,w,28,12);ctx.fill();ctx.beginPath();ctx.moveTo(x-6,y-7);ctx.lineTo(x+4,y-7);ctx.lineTo(x,y+2);ctx.fill();ctx.fillStyle='#3a1f12';ctx.textAlign='center';ctx.fillText(txt,bx+w/2,y-15)}
 function drawPigeon(e,camx,s,crown){
  ctx.save();ctx.translate(e.x-camx+e.w/2,e.y+e.h);ctx.scale((e.vx>0?1:-1)*s,s);
- if(!e.alive&&!crown)ctx.scale(1.3,.35);
+ if(!e.alive&&!crown){if(e.fled){ctx.translate(0,-(.9-e.dead)*220);ctx.globalAlpha=Math.max(0,e.dead/.9)}else ctx.scale(1.3,.35)}
  const st=Math.sin(e.t*12),hb=Math.sin(e.t*12)*2;
  ctx.strokeStyle='#e07a8a';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(-3,-8);ctx.lineTo(-3+st*3,0);ctx.moveTo(4,-8);ctx.lineTo(4-st*3,0);ctx.stroke();
  ctx.fillStyle='#5c677d';ctx.beginPath();ctx.moveTo(-12,-15);ctx.lineTo(-24,-21);ctx.lineTo(-22,-10);ctx.fill();
@@ -603,6 +626,7 @@ function drawGame(){
  if(B&&(!B.dead||B.dt<2.5)){ctx.save();if(B.dead){ctx.translate(0,-B.dt*B.dt*120);ctx.globalAlpha=Math.max(0,1-B.dt/2.5)}else if(B.inv>0&&Math.floor(B.inv*14)%2)ctx.globalAlpha=.4;
   drawPigeon({x:B.x,y:B.y,w:B.w,h:B.h,vx:B.vx,t:B.onG?B.t:0,alive:true},camx,3,true);ctx.restore();
   if(B.say>0&&!B.dead)bubble(B.x+B.w/2-camx,B.y-6,'Gurr! Der Döner gehört MIR!')}
+ drawKira(K.x+15-camx,K.y,K.face,K.mv,K.an);if(K.tag>0){ctx.save();ctx.globalAlpha=Math.min(1,K.tag);txt('Kira',K.x+25-camx,K.y-46,13,'#ffd08a','center');ctx.restore()}
  if(!(P.inv>0&&Math.floor(P.inv*12)%2))drawDevid(P.x-camx,P.y,P.face,!P.onG?'air':Math.abs(P.vx)>20?'run':'idle',P.an,save.hoodie,P.sq,P.boost>0);
  if(P.E>100)for(let k=0;k<3;k++){const t=(clock*.8+k/3)%1;ctx.save();ctx.globalAlpha=1-t;txt('z',P.x+22-camx+t*18+Math.sin(t*6)*4,P.y-8-t*40,12+k*3,'#d9b3ff','center');ctx.restore()}
  if(P.sayT>0)bubble(P.x+15-camx,P.y-12,P.say);
@@ -618,9 +642,10 @@ function drawMenu(){
  ctx.fillStyle='rgba(0,0,0,.12)';for(let k=-1;k<23;k++)ctx.fillRect(k*T-(camx%T)+T-2,GROUND+3,2,11);
  const px=((620-camx*.9)%2400+2400)%2400;
  if(px<VW+150)drawStandMenu(px);
+ drawKira(580,GROUND,1,true,clock*2.8);
  drawDevid(640,GROUND-56,1,'run',clock*2.4,save.hoodie,0);
  const pg={x:((900-clock*120)%1200+1200)%1200-100,y:GROUND-30,w:36,h:30,vx:-1,t:clock,alive:true};drawPigeon(pg,0,1,false);
- if(Math.floor(clock/3)%2===0)bubble(655,GROUND-70,['Hunger!','Döner …','Wo ist er?'][Math.floor(clock/6)%3]);
+ if(Math.floor(clock/3.5)%2===0)bubble(655,GROUND-70,['Hunger!','Chiko, ein neuer Döner – den musst du testen!','Komm, Kira!'][Math.floor(clock/7)%3]);
  drawParts(0);
 }
 function drawStandMenu(px){const keep=li;li=0;drawStand({x:px,y:GROUND,open:true},0,false);li=keep}
