@@ -4,6 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Devids Döner-Jagd</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<meta name="theme-color" content="#d62828">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
@@ -46,6 +52,7 @@ button.big{background:var(--yel);font-size:max(16px,calc(var(--u)*2.5));box-shad
 .sw{display:flex;gap:calc(var(--u)*.8);align-items:center;font-weight:900;font-size:max(12px,calc(var(--u)*1.4))}
 .sw button{width:max(30px,calc(var(--u)*3));height:max(30px,calc(var(--u)*3));min-height:0;padding:0;border-radius:50%;box-shadow:none;border:3px solid rgba(255,255,255,.25)}
 .sw button.on{border-color:#fff;transform:scale(1.12)}
+@media (max-height:520px){#ovMenu{padding:calc(var(--u)*1.6) calc(var(--u)*3)}#ovMenu h1{font-size:calc(var(--u)*4.4);margin-bottom:calc(var(--u)*.8)}#ovMenu .sub{font-size:13px;max-width:calc(var(--u)*52);margin-bottom:calc(var(--u)*1.2)}#ovMenu .row{margin-bottom:calc(var(--u)*.9)}#ovMenu button{min-height:36px;padding:calc(var(--u)*.6) calc(var(--u)*1.2)}#ovMenu button.big{padding:calc(var(--u)*.7) calc(var(--u)*2.4)}}
 .keys{font-size:max(12px,calc(var(--u)*1.25))!important;opacity:.85;margin-top:calc(var(--u)*1.2)!important}
 body.touch .keys{display:none}
 </style>
@@ -784,7 +791,8 @@ $('psRes').onclick=()=>go('play');$('psRestart').onclick=()=>startLevel(li);$('p
 $('endLv').onclick=()=>go('levels');$('endMenu').onclick=()=>go('menu');
 $('bPause').onclick=()=>{if(state==='play')go('pause')};
 $('rotOk').onclick=()=>document.body.classList.add('portrait-ok');
-if(isTouch&&document.documentElement.requestFullscreen){$('bFull').hidden=false;$('bFull').onclick=()=>{try{document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}}}
+const appMode=matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches||navigator.standalone;
+if(isTouch&&!appMode&&document.documentElement.requestFullscreen){$('bFull').hidden=false;$('bFull').onclick=()=>{try{document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}}}
 
 function press(k,d){ac();if(state!=='play'){keys[k]=false;return}if(d&&!keys[k]){if(k==='j')P.buf=.13;if(k==='t')P.tq=true}keys[k]=d}
 const KM={ArrowLeft:'l',KeyA:'l',ArrowRight:'r',KeyD:'r',ArrowUp:'j',KeyW:'j',Space:'j',KeyX:'t',KeyK:'t',KeyF:'t'};
