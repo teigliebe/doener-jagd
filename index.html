@@ -812,6 +812,7 @@ addEventListener('resize',resize);resize();
 go('menu');
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{});
 requestAnimationFrame(loop);
+if(/github\.io$/.test(location.hostname)&&'serviceWorker' in navigator){try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}}
 }
 </script>
 </body>
