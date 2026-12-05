@@ -289,7 +289,7 @@ setInterval(()=>{if(!AC||state!=='play'||!save.music)return;const m=MEL[mstep%32
 /* ---------- Spielzustand ---------- */
 let state='menu',li=0,lv=null,clock=0,shake=0;
 const cam={x:0};
-const P={x:0,y:0,w:30,h:56,vx:0,vy:0,onG:false,face:1,jumps:0,coyote:0,buf:0,inv:0,hearts:3,coins:0,ride:null,an:0,sq:0,cd:0,tq:false,jumping:false,hurtT:0,prevB:0,say:'',sayT:0,E:55,boost:0,snacks:0,sports:0,wasKoma:false,wasHungry:false};
+const P={x:0,y:0,w:30,h:56,vx:0,vy:0,onG:false,face:1,jumps:0,coyote:0,buf:0,inv:0,hearts:3,coins:0,ride:null,an:0,sq:0,cd:0,tq:false,jumping:false,hurtT:0,prevB:0,say:'',sayT:0,gi:0,belly:false,E:55,boost:0,snacks:0,sports:0,wasKoma:false,wasHungry:false};
 const keys={l:false,r:false,j:false,t:false};
 let parts=[],texts=[],shots=[],hist=[];
 const K={x:0,y:0,face:1,cd:3,an:0,mv:false,tag:0};
@@ -304,7 +304,7 @@ function moveX(o,dx){o.x+=dx;let hit=false;if(!dx)return false;eachTile(o,(t,c)=
 function moveY(o,dy){const pb=o.y+o.h;o.y+=dy;let land=false,head=false;eachTile(o,(t,c,r)=>{if(t===3){if(dy>0&&pb<=r*T+.5){o.y=r*T-o.h;land=true}return}if(dy>0){o.y=r*T-o.h;land=true}else if(dy<0){o.y=(r+1)*T;head=true}});return{land,head}}
 
 function place(sp){P.x=sp.x;P.y=sp.y;P.vx=P.vy=0;P.ride=null;P.onG=false;P.jumping=false;hist=[];K.x=P.x-40;K.y=P.y+P.h;K.face=1;K.cd=2.5;K.tag=3}
-function startLevel(i){li=i;lv=build(i);P.hearts=maxHearts();P.coins=0;P.inv=0;P.face=1;P.E=55;P.boost=0;P.snacks=0;P.sports=0;P.wasKoma=P.wasHungry=false;place(lv.spawn);cam.x=0;parts=[];texts=[];shots=[];P.say='Komm, Kira – auf zur Döner-Jagd!';P.sayT=2.8;go('play')}
+function startLevel(i){li=i;lv=build(i);P.hearts=maxHearts();P.coins=0;P.inv=0;P.face=1;P.E=55;P.gi=0;P.belly=false;P.boost=0;P.snacks=0;P.sports=0;P.wasKoma=P.wasHungry=false;place(lv.spawn);cam.x=0;parts=[];texts=[];shots=[];P.say='Komm, Kira – auf zur Döner-Jagd!';P.sayT=2.8;go('play')}
 function retryCheckpoint(){P.hearts=maxHearts();P.E=55;P.boost=0;place(lv.spawn);P.inv=1.5;shots=[];const B=lv.boss;if(B&&!B.dead)Object.assign(B,{x:B.x0,y:GROUND-B.h,vx:-120,vy:0,hp:B.max,inv:0,jt:2.2,active:false,onG:true});go('play')}
 
 function hurt(){if(P.inv>0)return;P.hearts--;P.inv=1.4;P.vy=-420;P.vx=-P.face*260;P.hurtT=.25;P.jumping=false;shake=10;SFX.hurt();say('Autsch!',P.x+15,P.y-10,'#ffd1d1');puff(P.x+15,P.y+28,10,'#fff',150);if(P.hearts<=0)gameOver()}
@@ -324,6 +324,7 @@ function step(dt){
  if(koma&&!P.wasKoma){say('Döner-Koma! Zzz …',P.x+15,P.y-20,'#d9b3ff');P.sq=.25}
  if(hungry&&!P.wasHungry){P.say='Hunger …';P.sayT=1.8}
  P.wasKoma=koma;P.wasHungry=hungry;
+ {const tg=P.E>60?Math.min(1,(P.E-60)/50):P.E<15?-.35:0;P.gi+=(tg-P.gi)*Math.min(1,dt*1.6);if(P.gi>.75&&!P.belly){P.belly=true;P.say='Uff … der Döner-Bauch!';P.sayT=2.2}if(P.gi<.3&&P.belly){P.belly=false;say('Wieder in Form!',P.x+15,P.y-20,'#9ff0c8')}}
  if(bo&&Math.random()<dt*18)parts.push({x:P.x+Math.random()*30,y:P.y+Math.random()*50,vx:0,vy:-40,life:.6,max:.6,col:'#7dffb0',r:2.5,g:0});
  const maxS=(hasTurbo()?330:270)*mult;
  const dir=P.hurtT>0?0:(keys.r?1:0)-(keys.l?1:0);
@@ -482,25 +483,27 @@ function drawTiles(ti,camx){
   else{for(let k=0;k<3;k++){ctx.fillStyle=k%2?'#fff4e0':'#d62828';ctx.fillRect(x+k*15,y,15,13);ctx.beginPath();ctx.arc(x+k*15+7.5,y+13,7.5,0,Math.PI);ctx.fill()}ctx.fillStyle='rgba(0,0,0,.18)';ctx.fillRect(x,y,T,3)}
  }
 }
-const SKIN='#8a5a3c',PANTS='#2a2d35',SHOE='#4a2c18';
+const SKIN='#a8734f',PANTS='#2a2d35',SHOE='#4a2c18';
 function shade(hex,f){const n=parseInt(hex.slice(1),16);let r=n>>16,g=n>>8&255,b=n&255;r=clamp(Math.round(r*f),0,255);g=clamp(Math.round(g*f),0,255);b=clamp(Math.round(b*f),0,255);return'#'+((1<<24)|(r<<16)|(g<<8)|b).toString(16).slice(1)}
 function limb(x,y,a,len,col){ctx.save();ctx.translate(x,y);ctx.rotate(a);ctx.fillStyle=col;rr(-3,0,6,len,3);ctx.fill();ctx.fillStyle='#fff';ctx.fillRect(-3,len-3.5,6,2.5);circ(0,len+.5,3.1,SKIN);ctx.restore()}
 function leg(x,y,a){ctx.save();ctx.translate(x,y);ctx.rotate(a);ctx.fillStyle=PANTS;rr(-3.5,0,7,16,2.5);ctx.fill();ctx.fillStyle='rgba(255,255,255,.12)';ctx.fillRect(-.5,1,1,13);ctx.fillStyle=SHOE;rr(-4,14,12,5,2.5);ctx.fill();ctx.fillStyle='rgba(255,255,255,.3)';ctx.fillRect(1,14.6,5,1.3);ctx.restore()}
-function drawDevid(x,y,face,st,an,suit,sq,boost){
+function drawDevid(x,y,face,st,an,suit,sq,boost,gi){
+ gi=gi||0;const bw=gi*6;
  ctx.save();ctx.translate(x+15,y+56);ctx.scale(face*(1+sq*.5)*.94,1-sq);
  const sw=st==='run'?Math.sin(an*Math.PI*2):0,air=st==='air';
  ctx.translate(0,st==='idle'?Math.sin(clock*3):st==='run'?-Math.abs(Math.cos(an*Math.PI*2))*2:0);
  const hd=shade(suit,.7);
  limb(-3,-38,air?2.6:-sw*.9,15,hd);
  leg(-3,-18,air?.7:sw*.8);leg(5,-18,air?-.35:-sw*.8);
- ctx.fillStyle=suit;rr(-10,-43,21,28,6);ctx.fill();
+ ctx.fillStyle=suit;rr(-10-bw*.6,-43,21+bw*1.6,28,6+Math.max(0,gi)*4);ctx.fill();
+ if(gi>0){ell(3+gi*4,-25,9+gi*7,7+gi*4,0,suit);ell(1+gi*4,-29,5+gi*4,2,-.2,'rgba(255,255,255,.12)');ell(5+gi*5,-21,6+gi*4,2.5,0,'rgba(0,0,0,.12)')}
  ctx.fillStyle='#fff';ctx.beginPath();ctx.moveTo(-3,-43);ctx.lineTo(8,-43);ctx.lineTo(3,-29);ctx.closePath();ctx.fill();
  ctx.fillStyle=hd;ctx.beginPath();ctx.moveTo(-3,-43);ctx.lineTo(3,-29);ctx.lineTo(-2,-35);ctx.closePath();ctx.fill();ctx.beginPath();ctx.moveTo(8,-43);ctx.lineTo(3,-29);ctx.lineTo(9,-36);ctx.closePath();ctx.fill();
  ctx.strokeStyle='rgba(0,0,0,.25)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(3,-29);ctx.lineTo(3,-16);ctx.stroke();
- circ(3.8,-25,1.1,'#1b1b1b');circ(3.8,-20,1.1,'#1b1b1b');
+ circ(3.8+Math.max(0,gi)*9,-25,1.1,'#1b1b1b');circ(3.8+Math.max(0,gi)*9,-20,1.1,'#1b1b1b');
  ctx.fillStyle='#fff';ctx.beginPath();ctx.moveTo(-7,-36);ctx.lineTo(-3,-36);ctx.lineTo(-5,-39.5);ctx.closePath();ctx.fill();
  ctx.fillStyle=SKIN;ctx.fillRect(0,-47,6,5);
- circ(1,-54,11.5,SKIN);circ(-6.5,-53,3,shade(SKIN,.85));
+ circ(1,-54,11.5,SKIN);if(gi>.25){ell(3,-47,10+gi*2.5,5+gi*2.5,0,SKIN);ell(3,-47,10+gi*2.5,5+gi*2.5,0,'rgba(20,14,12,.6)')}circ(-6.5,-53,3,shade(SKIN,.85));
  ctx.save();ctx.beginPath();ctx.arc(1,-54,11.5,0,Math.PI*2);ctx.clip();
  ctx.fillStyle='rgba(20,14,12,.62)';ctx.beginPath();ctx.moveTo(-6,-56);ctx.quadraticCurveTo(-4,-49,2,-50);ctx.quadraticCurveTo(7,-52,13,-53);ctx.lineTo(13,-40);ctx.lineTo(-9,-40);ctx.closePath();ctx.fill();
  ctx.fillStyle='rgba(10,8,6,.55)';for(let i=0;i<22;i++){const px=-5+((i*37)%17),py=-50+((i*23)%9);ctx.fillRect(px,py,1.2,1.2)}
@@ -627,7 +630,7 @@ function drawGame(){
   drawPigeon({x:B.x,y:B.y,w:B.w,h:B.h,vx:B.vx,t:B.onG?B.t:0,alive:true},camx,3,true);ctx.restore();
   if(B.say>0&&!B.dead)bubble(B.x+B.w/2-camx,B.y-6,'Gurr! Der Döner gehört MIR!')}
  drawKira(K.x+15-camx,K.y,K.face,K.mv,K.an);if(K.tag>0){ctx.save();ctx.globalAlpha=Math.min(1,K.tag);txt('Kira',K.x+25-camx,K.y-46,13,'#ffd08a','center');ctx.restore()}
- if(!(P.inv>0&&Math.floor(P.inv*12)%2))drawDevid(P.x-camx,P.y,P.face,!P.onG?'air':Math.abs(P.vx)>20?'run':'idle',P.an,save.hoodie,P.sq,P.boost>0);
+ if(!(P.inv>0&&Math.floor(P.inv*12)%2))drawDevid(P.x-camx,P.y,P.face,!P.onG?'air':Math.abs(P.vx)>20?'run':'idle',P.an,save.hoodie,P.sq,P.boost>0,P.gi);
  if(P.E>100)for(let k=0;k<3;k++){const t=(clock*.8+k/3)%1;ctx.save();ctx.globalAlpha=1-t;txt('z',P.x+22-camx+t*18+Math.sin(t*6)*4,P.y-8-t*40,12+k*3,'#d9b3ff','center');ctx.restore()}
  if(P.sayT>0)bubble(P.x+15-camx,P.y-12,P.say);
  for(const s of shots)drawChili(s,camx);
